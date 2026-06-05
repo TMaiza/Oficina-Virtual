@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  num_etapa: 1
+  nombre_etapa: MyString
+  nombre_paso: MyString
+  orden_secuencial: 1
+  rol_responsable: MyString
+
+two:
+  num_etapa: 1
+  nombre_etapa: MyString
+  nombre_paso: MyString
+  orden_secuencial: 1
+  rol_responsable: MyString

@@ -1,0 +1,23 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  direccion_propiedad: MyString
+  comuna_propiedad: MyString
+  corredor_id: 1
+  comprador_id: 1
+  vendedor_id: 1
+  abogado_comprador_id: 1
+  abogado_vendedor_id: 1
+  porcentaje_avance: 1
+  estado_actual: MyString
+
+two:
+  direccion_propiedad: MyString
+  comuna_propiedad: MyString
+  corredor_id: 1
+  comprador_id: 1
+  vendedor_id: 1
+  abogado_comprador_id: 1
+  abogado_vendedor_id: 1
+  porcentaje_avance: 1
+  estado_actual: MyString

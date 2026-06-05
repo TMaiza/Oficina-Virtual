@@ -1,0 +1,11 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  hito_caso: one
+  autor: MyString
+  texto: MyText
+
+two:
+  hito_caso: two
+  autor: MyString
+  texto: MyText

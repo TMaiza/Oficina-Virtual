@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  caso_compraventa: one
+  hito_caso: one
+  url_archivo: MyString
+  subido_por_id: 1
+  nombre_archivo: MyString
+
+two:
+  caso_compraventa: two
+  hito_caso: two
+  url_archivo: MyString
+  subido_por_id: 1
+  nombre_archivo: MyString

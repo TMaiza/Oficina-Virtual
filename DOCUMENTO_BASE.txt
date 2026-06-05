@@ -1,0 +1,365 @@
+﻿Historias de Usuario: general
+Alerta de responsable
+Como usuario
+Quiero ver una alerta que muestre si soy responsable del siguiente paso en mi dashboard
+Para avanzar en el proceso y poder enterarme
+Documentos cargados a drive
+Como usuario
+Quiero poder subir documentos a la app y que estos se carguen automáticamente a una carpeta de google drive
+Para que los abogados puedan utilizarlos para la redacción de promesas, ofertas de compra y escrituras
+💼 1. Historias de Usuario: Corredor de Propiedades
+Contexto de UI: Menú fijo a la izquierda (Perfil, Dashboard de Inicio con lista de casos, Participantes, Documentos subidos). Panel derecho dinámico según el caso seleccionado.
+US1.1 - Creación y Asignación del Caso:
+Como Corredor de Propiedades,
+Quiero crear un nuevo caso de compraventa ingresando la ubicación de la propiedad y asociando (mediante RUT/Correo) al Comprador, Vendedor, Abogado del Comprador y Abogado del Vendedor,
+Para centralizar a todos los actores en un solo lugar desde el día uno.
+US1.2 - Monitoreo de Avance y Siguiente Paso:
+Como Corredor de Propiedades,
+Quiero ver en un dashboard el estado de avance actual del caso y un campo de "Siguiente Paso/hito" con una descripción,
+Para saber exactamente qué acción destraba el proceso sin tener que revisar correos viejos.
+US1.3 - Control Documental (Buzón):
+Como Corredor de Propiedades,
+Quiero subir documentos clave al caso seleccionando su tipo (ej: Certificado de Matrimonio, Contribuciones) y ver la lista completa de lo que ya se ha cargado,
+Para mantener la carpeta del título de la propiedad al día y organizada.
+US1.3 – Gestión de etapas:
+Como Corredor de Propiedades.
+Quiero Ingresar a un apartado de “etapas” donde pueda ver las etapas ya completadas, abrir el desglose de una etapa y ver hitos, seleccionar uno y ver a la derecha su descripción, responsables y comentarios. Asimismo, quiero poder crear comentarios en el todos los hitos. Además, quiero poder marcar cualquier hito como completado con un botón a la derecha del hito, y así avanzar en la compraventa.
+Para gestionar el avance de la compraventa.
+⚖️ 2. Historias de Usuario: Abogado Comprador & Abogado Vendedor
+Contexto de UI: Interfaz operativa similar a la del Corredor, pero con foco crítico en la sección de documentos y en las herramientas de redacción legal.
+US2.0 – Entrada a la app y al caso:
+Como Abogado (del Comprador o Vendedor),
+Quiero ver el caso al que me asignaron,
+Para entrar y comenzar a trabajar en él.
+US2.1 - Revisión de la Carpeta de Títulos:
+Como Abogado (del Comprador o Vendedor),
+Quiero acceder a la sección de "Documentos Subidos" del caso seleccionado para descargar/ver los archivos comerciales y legales,
+Para realizar el estudio de títulos o validar la vigencia de los documentos sin pedírselos por WhatsApp al corredor.
+US2.2 - Co-creación Asíncrona de Documentos:
+Como Abogado de una de las partes,
+Quiero editar el texto de un borrador de contrato (Promesa o Escritura) directamente dentro de la plataforma y guardarlo,
+Para que el abogado de la contraparte pueda revisar los cambios directamente en el sistema y visar el documento.
+US2.3 - Generación de Plantillas con IA (Foco MVP):
+Como Abogado,
+Quiero presionar un botón de "Generar con IA" para que el sistema rellene el editor con una plantilla base de Promesa de Compraventa chilena usando los datos guardados de las partes (Nombres, RUT, Ubicación),
+Para ahorrar tiempo en la redacción de la estructura básica del contrato.
+US2.4 – Avance en etapas de responsabilidad abogado
+Como Abogado,
+Quiero Ingresar a un apartado de “etapas” donde pueda ver las etapas donde YO soy responsable ya completadas, abrir el desglose de una etapa y ver hitos, seleccionar uno y ver a la derecha su descripción, responsables y comentarios. Asimismo, quiero poder crear comentarios en el hito donde soy responsable. Además, quiero poder marcar los hitos donde yo soy responsable como completado con un botón a la derecha del hito, y así avanzar en la compraventa. 
+Para gestionar los hitos que me corresponden a mi 
+🏠 3. Historias de Usuario: Clientes (Comprador & Vendedor)
+Contexto de UI: Interfaz ultra-simplificada, limpia y responsiva (pensada en el celular). No editan contratos ni gestionan flujos.
+US3.1 - Visualización de la Barra de Progreso:
+Como Cliente (Comprador o Vendedor),
+Quiero iniciar sesión y ver inmediatamente una barra de progreso visual (ej: 50% - Estudio de Títulos) en mi pantalla de inicio,
+Para entender de un solo vistazo el estado real de mi negocio y reducir la ansiedad del proceso.
+US3.2 - Claridad del Próximo Hito:
+Como Cliente,
+Quiero leer una sección clara que indique el "Siguiente Paso" (ej: “Esperando que el banco emita el borrador de escritura” o “Firmas programadas en Notaría XX para el jueves”),
+Para saber exactamente qué falta y quién es el responsable de la etapa actual sin tener que llamar al corredor.
+US3.3 - Transparencia de Datos de Contacto:
+Como Cliente,
+Quiero tener una pestaña fija de "Participantes" con el Nombre, Correo y Teléfono del Corredor y de mi Abogado asignado,
+Para poder comunicarme directamente con ellos si el proceso requiere mi acción (como ir a firmar o transferir fondos).
+4. Modelos:
+1. Modelo: Usuario (Tabla: usuarios)
+Centraliza a todos los actores del sistema. Administra el acceso y provee la información de contacto para la vista del cliente.
+id INT | Primary Key, Auto Increment
+rut VARCHAR(12) | Unique, Not Null
+Nota: Clave para la confección automática de contratos (ej: "12.345.678-K").
+nombre_apellidos VARCHAR(150) | Not Null
+rol ENUM('Corredor', 'Comprador', 'Vendedor', 'Abogado Comprador', 'Abogado Vendedor') | Not Null
+correo VARCHAR(150) | Unique, Not Null
+telefono VARCHAR(20) | Not Null
+password_hash VARCHAR(255) | Not Null
+2. Modelo: HitoEstandar (Tabla: hitos_estandar)
+Es el catálogo maestro rígido. Define los 19 pasos preestablecidos distribuidos en las 6 etapas del negocio. No cambia por caso, sirve de plantilla global.
+id INT | Primary Key, Auto Increment
+num_etapa INT | Not Null (Valores del 1 al 6).
+nombre_etapa VARCHAR(100) | Not Null (Ej: "Estudio de Títulos...").
+nombre_paso VARCHAR(150) | Not Null (Ej: "Certificado de No Expropiación").
+orden_secuencial INT | Unique, Not Null (Valores del 1 al 19 para la secuencia estricta).
+3. Modelo: CasoCompraventa (Tabla: casos_compraventa)
+El núcleo que une la propiedad física con los 5 participantes obligatorios. Almacena el estado agregado de avance.
+id INT | Primary Key, Auto Increment
+direccion_propiedad VARCHAR(255) | Not Null
+comuna_propiedad VARCHAR(255) | Not Null
+corredor_id INT | Foreign Key (usuarios.id), Not Null
+comprador_id INT | Foreign Key (usuarios.id), Not Null
+vendedor_id INT | Foreign Key (usuarios.id), Not Null
+abogado_comprador_id INT | Foreign Key (usuarios.id), Not Null
+abogado_vendedor_id INT | Foreign Key (usuarios.id), Not Null
+porcentaje_avance INT | Default 0
+Nota: Campo calculado (Hitos completados / 19 * 100).
+estado_actual VARCHAR(100) | Default 'Etapa 1: Preparación y Captación'
+created_at TIMESTAMP | Default Current
+4. Modelo: HitoCaso (Tabla: hitos_caso)
+La instancia real del checklist para cada negocio. Cuando se crea un CasoCompraventa, el sistema genera automáticamente 19 registros en esta tabla copiando la estructura de hitos_estandar.
+id INT | Primary Key, Auto Increment
+caso_id INT | Foreign Key (casos_compraventa.id), Not Null
+hito_estandar_id INT | Foreign Key (hitos_estandar.id), Not Null
+completado BOOLEAN | Default False
+fecha_completado TIMESTAMP | Null
+actualizado_por INT | Foreign Key (usuarios.id), Nullable (Registra qué profesional destrabó el hito).
+5. Modelo: Documento (Tabla: documentos)
+Sustenta la carpeta de títulos digital. Los archivos se asocian de forma directa a un hito del caso para automatizar el flujo.
+id INT | Primary Key, Auto Increment
+caso_id INT | Foreign Key (casos_compraventa.id), Not Null
+hito_caso_id INT | Foreign Key (hitos_caso.id), Nullable
+Lógica: Al subir un archivo como el "Certificado de Deuda", este campo apunta a ese hito específico y gatilla el cambio de completado a True.
+url_archivo VARCHAR(255) | Not Null (Enlace al almacenamiento en la nube).
+subido_por INT | Foreign Key (usuarios.id), Not Null
+fecha_subida TIMESTAMP | Default Current
+6. Modelo: BorradorContrato (Tabla: borradores_contratos)
+Soporta el espacio de trabajo asíncrono de los abogados y almacena los textos que serán procesados o generados con el asistente de IA.
+id INT | Primary Key, Auto Increment
+caso_id INT | Foreign Key (casos_compraventa.id), Not Null
+tipo_contrato ENUM('Promesa', 'Escritura') | Not Null
+contenido_texto LONGTEXT | Null (Contiene el HTML/Markdown del editor de texto).
+visado_abogado_comprador BOOLEAN | Default False
+visado_abogado_vendedor BOOLEAN | Default False
+ultima_modificacion_por INT | Foreign Key (usuarios.id), Nullable
+updated_at TIMESTAMP | Default Current On Update
+Datos Maestros de Inicialización (Seed) para hitos_estandar
+Para que tu base de datos funcione exactamente bajo la secuencia que definiste, la tabla hitos_estandar debe poblarse inicialmente con estos 19 registros fijos:
+id
+num_etapa
+nombre_etapa
+nombre_paso
+orden_secuencial
+1
+1
+Preparación y Captación
+Título de dominio vigente
+1
+2
+1
+Preparación y Captación
+Certificado de Gravámenes y Prohibiciones
+2
+3
+1
+Preparación y Captación
+Escritura de compraventa anterior
+3
+4
+2
+Publicación y Cierre de Negocio
+Publicación del inmueble
+4
+5
+2
+Publicación y Cierre de Negocio
+Cédulas de identidad de ambas partes
+5
+6
+2
+Publicación y Cierre de Negocio
+Oferta de Compra
+6
+7
+3
+Promesa de Compraventa
+Promesa de compraventa
+7
+8
+3
+Promesa de Compraventa
+Firma ante notaría
+8
+9
+4
+Estudio de Títulos, aprobación...
+Tasación (para otorgación de crédito...)
+9
+10
+4
+Estudio de Títulos, aprobación...
+Certificado de número
+10
+11
+4
+Estudio de Títulos, aprobación...
+Certificado de No Expropiación
+11
+12
+4
+Estudio de Títulos, aprobación...
+Certificado Avalúo Fiscal
+12
+13
+4
+Estudio de Títulos, aprobación...
+Certificado de Deuda
+13
+14
+4
+Estudio de Títulos, aprobación...
+Certificado de Matrimonio/Viudez
+14
+15
+5
+Escritura Pública y Firma
+Redacción de escritura
+15
+16
+5
+Escritura Pública y Firma
+Firma ante notaría
+16
+17
+5
+Escritura Pública y Firma
+Pago gastos de escritura
+17
+18
+6
+Inscripción en el CBRS y Entrega
+Inscripción en el CBRS
+18
+19
+6
+Inscripción en el CBRS y Entrega
+Liberación de fondos y entrega de llaves
+19
+Pasos descritos para la creación en DataBase
+1. Título de dominio vigente
+Descripción: Documento que acredita que el vendedor es el actual propietario exclusivo del inmueble.
+Responsable: Vendedor.
+Institución/Digital: Conservador de Bienes Raíces (CBRS). Se obtiene 100% en línea.
+Costo: Se puede pedir dentro de la "Carpeta de estudio de títulos de 10 años", que cuesta aprox. $13.500 CLP.
+2. Certificado de Gravámenes y Prohibiciones (GP)
+Descripción: Verifica que la propiedad esté libre de embargos, hipotecas o prohibiciones de venta.
+Responsable: Vendedor.
+Institución/Digital: CBRS. Trámite digital.
+Costo: Entre $5.000 y $8.000 CLP.
+3. Escritura de compraventa anterior
+Descripción: Copia del documento con el cual el vendedor adquirió originalmente la propiedad (ideal para rastrear los últimos 10 años).
+Responsable: Vendedor.
+Institución/Digital: CBRS o Archivo Judicial. Puede obtenerse en versión digitalizada.
+Costo: Si se pide junto a la Carpeta de Títulos en el CBRS, el costo está incluido en los $13.500 CLP.
+4. Publicación del inmueble
+Descripción: Difusión comercial de la propiedad para encontrar compradores.
+Responsable: Corredor.
+Institución/Digital: Portales inmobiliarios y sitio web del corredor (Digital).
+Costo: No tiene costo legal asociado; los gastos de marketing son absorbidos por la comisión del corredor.
+5. Cédulas de identidad de ambas partes
+Descripción: Validación básica de la identidad de quienes van a firmar los contratos.
+Responsable: Comprador y Vendedor.
+Institución/Digital: Registro Civil (emisor original). Se envían en formato PDF (Digital).
+Costo: Sin costo, salvo que el documento esté vencido y requiera renovación.
+6. Oferta de Compra
+Descripción: Documento donde se formalizan las condiciones comerciales pactadas, precio y forma de pago.
+Responsable: Comprador (quien oferta) y Corredor (quien redacta y gestiona).
+Institución/Digital: Plataforma de la corredora. Puede ser un documento digital con firma electrónica simple.
+Costo: Gratuito (aunque suele acompañarse del depósito de una seña o garantía).
+7. Promesa de compraventa
+Descripción: Contrato preparatorio que amarra la operación jurídica, fija los plazos de escrituración y define las multas por desistimiento.
+Responsable: Abogado Comprador (redacta) y Abogado Vendedor (revisa).
+Institución/Digital: Despachos de los abogados. El borrador es digital.
+Costo: Honorarios de mercado: $100.000 a 50.000 a $150.000 CLP por revisión.
+8. Firma ante notaría (Promesa)
+Descripción: Firma física del contrato de promesa y custodia de los vales vista o cheques de garantía en la caja fuerte del notario.
+Responsable: Comprador y Vendedor.
+Institución/Digital: Notaría Pública. Trámite presencial.
+Costo: Arancel notarial estándar por autorización de firmas e instrumento privado.
+9. Tasación (para otorgación de crédito)
+Descripción: Evaluación del valor comercial del inmueble que exige el banco para aprobar el crédito hipotecario.
+Responsable: Comprador (paga/gestiona).
+Institución/Digital: Tasador externo designado por el Banco. Emite un informe digital tras visita física.
+Costo: Arancel de tasación cobrado por la institución financiera (variable según el banco).
+10. Certificado de número
+Descripción: Ratifica legalmente la dirección oficial de la propiedad para que coincida con el registro y las escrituras.
+Responsable: Vendedor o abogado vendedor
+Institución/Digital: Dirección de Obras Municipales (DOM). Generalmente disponible online.
+Costo: Está dentro del paquete de aranceles municipales (que acumulan en total unos $10.000 a $30.000 CLP).
+11. Certificado de No Expropiación
+Descripción: Documento que asegura que la propiedad no está sujeta a planes de expropiación por ensanches viales u obras públicas.
+Responsable: Vendedor o abogado vendedor
+Institución/Digital: Municipalidad (DOM) y SERVIU. Muchos municipios lo emiten digitalmente.
+Costo: Incluido en la estimación de aranceles municipales/fiscales ($10.000 a $30.000 CLP).
+12. Certificado Avalúo Fiscal
+Descripción: Señala el avalúo del terreno y construcciones, e indica si la propiedad paga contribuciones.
+Responsable: Vendedor o abogado vendedor
+Institución/Digital: Servicio de Impuestos Internos (SII). Se descarga digitalmente.
+Costo: Gratuito.
+13. Certificado de Deuda
+Descripción: Acredita que el inmueble se encuentra al día con el pago del impuesto territorial (contribuciones).
+Responsable: Vendedor o abogado vendedor
+Institución/Digital: Tesorería General de la República (TGR). Se obtiene digitalmente.
+Costo: Gratuito en el portal web.
+14. Certificado de Matrimonio/Viudez
+Descripción: Acredita el estado civil del vendedor (o Informe de No Matrimonio) para determinar si requiere autorizaciones especiales para vender.
+Responsable: Vendedor o abogado vendedor
+Institución/Digital: Registro Civil. Trámite 100% en línea mediante ClaveÚnica.
+Costo: Gratuito en línea.
+15. Redacción de escritura
+Descripción: Elaboración legal de la minuta de la escritura definitiva de compraventa una vez que los títulos son aprobados.
+Responsable: Abogado Comprador (redacta) y Abogado Vendedor (revisa).
+Institución/Digital: Despachos de los abogados. Archivo digital.
+Costo: Cubierto en los honorarios pactados en la Etapa 3.
+16. Firma ante notaría (Escritura)
+Descripción: Se firma la escritura definitiva, se emite el Formulario 2890 y se establecen las "Instrucciones Notariales" para el pago.
+Responsable: Comprador, Vendedor y Notario.
+Institución/Digital: Notaría. Trámite presencial.
+Costo: Los aranceles por protocolizar y firmar la escritura van de $15.000 a $80.000 CLP.
+17. Pago gastos de escritura
+Descripción: Pago en la caja de la notaría por los derechos de escrituración e impuestos notariales.
+Responsable: Comprador, o se paga a medias dependiendo del acuerdo.
+Institución/Digital: Notaría. Se puede pagar físicamente o por transferencia.
+Costo: Ya contemplado en el rango de $15.000 a $80.000 CLP de la etapa anterior.
+18. Inscripción en el CBRS
+Descripción: Hito legal donde el comprador se convierte jurídicamente en el dueño al registrarse la escritura en el Registro de Propiedad.
+Responsable: Abogado Comprador (o el mismo Comprador).
+Institución/Digital: Conservador de Bienes Raíces (CBRS). Se puede ingresar digitalmente si la notaría provee firma electrónica avanzada.
+Costo: Equivalente al 0,8% del precio de venta del inmueble.
+19. Liberación de fondos y entrega de llaves
+Descripción: Al estar la propiedad inscrita a nombre del comprador, el banco (o el notario en operaciones al contado) libera el dinero al vendedor y se firma el Acta de Entrega en el inmueble.
+Responsable: Banco/Notario (libera fondos), Corredor (coordina entrega) y Vendedor (entrega llaves).
+Institución/Digital: Transferencia bancaria o retiro de vales vista en notaría; el acta de entrega puede ser digital, pero la recepción es in situ.
+Costo: En esta etapa se suelen pagar los honorarios del corredor, que generalmente corresponden al 2% + IVA del valor de la propiedad por cada parte involucrada.
+Crónica de compraventa
+Esta es la crónica de una compraventa perfecta, ejecutada a través de la Oficina Virtual. Seguimos la historia de un corredor de propiedades que administra el Caso #101, ubicado en Vitacura, Santiago.
+🚀 Fase de Configuración: El "Día Uno"
+El corredor de propiedades inicia sesión en la plataforma. Desde su menú fijo izquierdo, selecciona "Crear Nuevo Caso".
+Interacción con el Modelo Usuario: El corredor ingresa los RUT, correos y teléfonos de los cuatro actores que lo acompañarán. El sistema busca en la base de datos; como algunos ya existen, recupera sus id. Si no, crea cuatro nuevos registros en la tabla usuarios asignando sus respectivos rol ('Comprador', 'Vendedor', 'Abogado Comprador', 'Abogado Vendedor').
+Creación del CasoCompraventa: El sistema inserta una fila en la tabla casos_compraventa. El atributo ubicacion_propiedad queda grabado como "Av. Vitacura 4500, depto 602". Se amarran las llaves foráneas (FK): corredor_id = 1, comprador_id = 2, vendedor_id = 3, abogado_comprador_id = 4 y abogado_vendedor_id = 5. El porcentaje_avance nace en 0% y el estado_actual se inicializa por defecto como "Etapa 1: Preparación y Captación".
+Gatillo Automático (Instanciación del Checklist): Tras guardar el caso, el backend ejecuta un bucle que lee los 19 registros de la tabla maestra hitos_estandar e inserta 19 filas espejo en la tabla hitos_caso, todas con el atributo completado = False y asociadas a este caso_id = 101.
+📁 Etapa 1: Preparación y Captación (Hitos 1 al 3)
+El corredor necesita recopilar los títulos de la propiedad antes de ofrecerla en serio.
+Hito 1 (Título de dominio vigente): El corredor consigue el documento del Conservador de Bienes Raíces (CBRS) y lo arrastra al buzón de la plataforma. El sistema crea un registro en la tabla documentos, donde caso_id = 101, hito_caso_id = 1 (que apunta al hito de dominio vigente) y subido_por = 1 (el corredor). Automáticamente, el backend cambia el atributo completado del hito a True.
+Hitos 2 y 3 (GP y Escritura Anterior): El corredor sube el Certificado de Gravámenes y Prohibiciones (GP) y la escritura de compraventa anterior. La tabla documentos suma dos registros más. Los hitos correspondientes en hitos_caso se marcan como True.
+Repercusión en el Esquema: Una función en el backend recalca los datos: 3 de 19 hitos están listos. El campo porcentaje_avance en casos_compraventa se actualiza automáticamente a 16%.
+🤝 Etapa 2: Publicación y Cierre de Negocio (Hitos 4 al 6)
+Hito 4 (Publicación del inmueble): El corredor publica el departamento en portales inmobiliarios y activa el checklist en la app presionando "Completar paso". La tabla hitos_caso actualiza este hito a True, registrando el actualizado_por = 1.
+Hito 5 (Cédulas de identidad): Aparece un interesado (el Comprador). El corredor le pide la cédula a él y al Vendedor. Sube ambos PDF a la plataforma. El sistema registra los archivos en documentos vinculados al hito_caso_id de cédulas. El hito se marca como True.
+Hito 6 (Oferta de Compra): El comprador formaliza su oferta por 8.000 UF. El corredor sube la oferta firmada, completando el hito 6.
+Actualización del Caso: El porcentaje_avance sube a 32%. El sistema detecta que la Etapa 2 ha finalizado completamente.
+📝 Etapa 3: Promesa de Compraventa (Hitos 7 y 8)
+El negocio se ha cerrado de palabra; ahora entra el ecosistema legal a co-crear de forma asíncrona.
+Hito 7 (Promesa de compraventa - Uso de IA): El Abogado del Comprador entra a su panel dinámico del Caso 101. Va a la sección de redacción y hace clic en "Generar con IA". El sistema hace un query cruzado: viaja de casos_compraventa a usuarios usando el comprador_id y vendedor_id. Extrae los nombres, RUTs y estados civiles de las partes, junto con la dirección en ubicacion_propiedad. La IA inyecta el borrador en el atributo contenido_texto del modelo BorradorContrato (tipo_contrato = 'Promesa').
+Co-creación Asíncrona: El Abogado del Vendedor entra por la noche. Modifica la cláusula de la multa por retraso directamente en la plataforma. Al guardar, el registro de BorradorContrato actualiza su contenido_texto y altera el atributo ultima_modificacion_por = 5. Tras un par de ajustes, ambos abogados hacen clic en "Visar". En la tabla, visado_abogado_comprador y visado_abogado_vendedor pasan a ser True. El hito 7 de la promesa cambia automáticamente a completado = True.
+Hito 8 (Firma ante notaría): Una vez firmado el documento físico en la notaría, el corredor escanea la promesa autorizada y la sube al hito 8.
+Actualización del Caso: Con 8 hitos completados de 19, el porcentaje_avance alcanza el 42%. El estado_actual muta automáticamente en el backend a "Etapa 4: Estudio de Títulos, aprobación de crédito bancario y Tasación".
+🔍 Etapa 4: Estudio de Títulos y Tasación (Hitos 9 al 14)
+El comprador abre su aplicación móvil en el celular. Gracias a las consultas limpias al esquema, observa la barra de progreso en 42% (US3.1) y una sección destacada que dice: "Siguiente paso: Tasación (para otorgación de crédito al comprador)" (US3.2), calculada porque el hito 9 es el primer registro falso en orden secuencial. El cliente se queda tranquilo porque sabe exactamente en qué está su dinero.
+Hito 9 (Tasación): El perito del banco visita el inmueble. El comprador recibe el informe de tasación aprobado y lo sube desde su celular. El sistema vincula el archivo a documentos, y el hito 9 pasa a True.
+Hitos 10 al 14 (Certificados Críticos): El Abogado del Comprador necesita armar el Estudio de Títulos. Comienza a recolectar y subir uno a uno a la plataforma:
+Hito 10: Certificado de número.
+Hito 11: Certificado de No Expropiación (Serviu y Municipal).
+Hito 12: Certificado de Avalúo Fiscal.
+Hito 13: Certificado de Deuda de Contribuciones (Tesorería).
+Hito 14: Certificado de Matrimonio/Viudez del vendedor para acreditar régimen de bienes.
+Efecto en el Esquema: Con cada documento cargado en la tabla documentos, su respectivo hito_caso_id se enciende en True. Al completarse el hito 14, el sistema calcula un 74% de avance global. El backend archiva el Estudio de Títulos de manera impecable.
+✒️ Etapa 5: Escritura Pública y Firma (Hitos 15 al 17)
+Hito 15 (Redacción de escritura): El banco del comprador redacta la matriz de la escritura definitiva. El Abogado del Comprador la sube a la sección de contratos creando un nuevo registro en BorradorContrato (tipo_contrato = 'Escritura'). Tras la revisión y visado digital de ambos abogados (visado_abogado_comprador = True y visado_abogado_vendedor = True), el hito 15 se cierra.
+Hito 16 (Firma ante notaría): Comprador y Vendedor acuden a la notaría asignada usando los datos de contacto del menú "Participantes" (US3.3) para coordinarse. Firman la escritura pública. El corredor sube la copia digital de la escritura ingresada a la notaría. El hito 16 pasa a True.
+Hito 17 (Pago de gastos de escritura): El corredor efectúa el pago de los gastos notariales y sube el comprobante de transferencia. El hito 17 cambia a True.
+Actualización del Caso: El avance escala al 89%. El estado_actual cambia a "Etapa 6: Inscripción en el CBRS y Entrega".
+🔑 Etapa 6: Inscripción en el CBRS y Entrega (Hitos 18 y 19)
+El proceso entra en la recta final. Nadie puede editar el siguiente paso; la máquina de estados dicta el camino.
+Hito 18 (Inscripción en el CBRS): La notaría envía la escritura al Conservador de Bienes Raíces de Santiago. Semanas después, la propiedad queda inscrita a nombre del comprador. El Abogado del Comprador descarga la nueva inscripción de dominio con vigencia y la aloja en el sistema. La tabla hitos_caso procesa el hito 18 como completado = True. El avance llega al 95%.
+Hito 19 (Liberación de fondos y entrega de llaves): Con la inscripción en mano, el banco libera el dinero de las vale vistas al Vendedor. El corredor se junta con el Comprador en el departamento de Vitacura, le hace entrega física de las llaves y sube el acta de entrega firmada por ambas partes al sistema. El hito 19 se marca como True.
+🏆 Cierre de la Transacción
+En el instante en que el hito 19 pasa a True, el backend dispara el recuento fina
+

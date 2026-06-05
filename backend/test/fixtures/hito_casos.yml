@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  caso_compraventa: one
+  hito_estandar: one
+  completado: false
+  fecha_completado: 2026-06-03 18:30:38
+  actualizado_por: 1
+
+two:
+  caso_compraventa: two
+  hito_estandar: two
+  completado: false
+  fecha_completado: 2026-06-03 18:30:38
+  actualizado_por: 1
