@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_03_223417) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_05_215303) do
   create_table "borrador_contratos", force: :cascade do |t|
     t.integer "caso_compraventa_id", null: false
+    t.text "contenido_previo"
     t.text "contenido_texto"
     t.datetime "created_at", null: false
     t.string "tipo_contrato"
@@ -81,6 +82,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_03_223417) do
     t.index ["orden_secuencial"], name: "index_hito_estandars_on_orden_secuencial", unique: true
   end
 
+  create_table "notificaciones", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "leida", default: false, null: false
+    t.text "mensaje", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id", null: false
+    t.index ["user_id"], name: "index_notificaciones_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "correo"
     t.datetime "created_at", null: false
@@ -100,4 +110,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_03_223417) do
   add_foreign_key "documentos", "hito_casos"
   add_foreign_key "hito_casos", "casos_compraventa"
   add_foreign_key "hito_casos", "hito_estandars"
+  add_foreign_key "notificaciones", "users"
 end

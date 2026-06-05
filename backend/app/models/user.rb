@@ -12,4 +12,5 @@ class User < ApplicationRecord
   has_many :casos_como_vendedor, class_name: 'CasoCompraventa', foreign_key: 'vendedor_id'
   has_many :casos_como_abg_comprador, class_name: 'CasoCompraventa', foreign_key: 'abogado_comprador_id'
   has_many :casos_como_abg_vendedor, class_name: 'CasoCompraventa', foreign_key: 'abogado_vendedor_id'
+  has_many :notificaciones, class_name: 'Notificacion', dependent: :destroy
 end

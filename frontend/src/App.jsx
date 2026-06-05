@@ -5,7 +5,7 @@ import CorredorDashboard from './components/CorredorDashboard';
 import AbogadoDashboard from './components/AbogadoDashboard';
 import ClienteDashboard from './components/ClienteDashboard';
 import CarpetaDeTitulos from './components/CarpetaDeTitulos';
-import { Home, FileText, Users, LogOut, CheckSquare } from 'lucide-react';
+import { Home, FileText, Users, LogOut, CheckSquare, Bell } from 'lucide-react';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -13,6 +13,7 @@ export default function App() {
   const [selectedCasoId, setSelectedCasoId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState('casos'); // 'casos' or 'documentos'
+  const [notificaciones, setNotificaciones] = useState([]);
 
   // Load profile and cases on startup
   useEffect(() => {
@@ -20,10 +21,22 @@ export default function App() {
     if (currentUser) {
       setUser(currentUser);
       fetchCasos();
+      fetchNotificaciones(currentUser);
     } else {
       setLoading(false);
     }
   }, []);
+
+  const fetchNotificaciones = async (currentUser = user) => {
+    if (!currentUser) return;
+    if (currentUser.rol !== 'Abogado Comprador' && currentUser.rol !== 'Abogado Vendedor') return;
+    try {
+      const data = await notificacionService.getNotificaciones();
+      setNotificaciones(data);
+    } catch (e) {
+      console.error("Error loading notifications", e);
+    }
+  };
 
   const fetchCasos = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -53,6 +66,7 @@ export default function App() {
     
     const interval = setInterval(() => {
       fetchCasos(true);
+      fetchNotificaciones();
     }, 5000);
     
     return () => clearInterval(interval);
@@ -61,6 +75,7 @@ export default function App() {
   const handleLoginSuccess = (loggedInUser) => {
     setUser(loggedInUser);
     fetchCasos();
+    fetchNotificaciones(loggedInUser);
   };
 
   const handleLogout = () => {
@@ -69,6 +84,16 @@ export default function App() {
     setCasos([]);
     setSelectedCasoId(null);
     setActiveView('casos');
+    setNotificaciones([]);
+  };
+
+  const handleCloseNotificacion = async (id) => {
+    try {
+      await notificacionService.leerNotificacion(id);
+      setNotificaciones(prev => prev.filter(n => n.id !== id));
+    } catch (e) {
+      console.error("Error marking notification as read", e);
+    }
   };
 
   const activeCaso = casos.find(c => c.id === selectedCasoId) || null;
@@ -89,10 +114,28 @@ export default function App() {
     return (
       <aside className="sidebar">
         <div>
-          <div className="sidebar-brand">
+          <div className="sidebar-brand" style={{ marginBottom: casos.length > 1 ? '1.25rem' : '2rem' }}>
             <Home size={22} />
             <span>OFICINA VIRTUAL</span>
           </div>
+
+          {casos.length > 1 && (
+            <div style={{ padding: '0 0.75rem 1.25rem 0.75rem', borderBottom: '1px solid var(--border-color)', marginBottom: '1.25rem' }}>
+              <label className="form-label" style={{ fontSize: '0.7rem', display: 'block', marginBottom: '0.4rem', color: 'var(--text-muted)' }}>CAMBIAR CASO</label>
+              <select 
+                className="form-select" 
+                style={{ width: '100%', padding: '0.5rem', fontSize: '0.8rem' }}
+                value={selectedCasoId || ''}
+                onChange={(e) => setSelectedCasoId(Number(e.target.value))}
+              >
+                {casos.map(c => (
+                  <option key={c.id} value={c.id} style={{ background: 'var(--bg-secondary)' }}>
+                    Vitacura #{c.id}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <ul className="sidebar-menu">
             <li 
@@ -111,24 +154,6 @@ export default function App() {
               <FileText size={20} />
               <span>Carpeta de Títulos</span>
             </li>
-            
-            {casos.length > 1 && (
-              <div style={{ padding: '0.5rem 1rem' }}>
-                <label className="form-label" style={{ fontSize: '0.7rem' }}>CAMBIAR CASO</label>
-                <select 
-                  className="form-select" 
-                  style={{ width: '100%', padding: '0.4rem', fontSize: '0.8rem', marginTop: '0.2rem' }}
-                  value={selectedCasoId || ''}
-                  onChange={(e) => setSelectedCasoId(Number(e.target.value))}
-                >
-                  {casos.map(c => (
-                    <option key={c.id} value={c.id} style={{ background: 'var(--bg-secondary)' }}>
-                      Vitacura #{c.id}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
           </ul>
         </div>
 
@@ -221,6 +246,40 @@ export default function App() {
       <main className={`main-content ${isClient ? 'full-screen' : ''}`}>
         {renderMainContent()}
       </main>
+
+      {/* Pop-up Notification Modal */}
+      {notificaciones.length > 0 && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          backgroundColor: 'rgba(0,0,0,0.6)',
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 1000
+        }}>
+          <div className="card" style={{ width: '450px', padding: '2rem', textAlign: 'center', boxShadow: 'var(--shadow-premium)', border: '1px solid var(--gold)' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--gold)', marginBottom: '1rem' }}>
+              <Bell size={40} />
+            </div>
+            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem', color: 'var(--text-primary)' }}>Nueva Notificación</h3>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: '1.5' }}>
+              {notificaciones[0].mensaje}
+            </p>
+            <button 
+              onClick={() => handleCloseNotificacion(notificaciones[0].id)} 
+              className="btn btn-primary" 
+              style={{ width: '100%', padding: '0.65rem' }}
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

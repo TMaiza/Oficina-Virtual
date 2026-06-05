@@ -28,5 +28,9 @@ Rails.application.routes.draw do
     resources :contratos, controller: 'borradores_contratos', only: [:update] do
       post 'visar', on: :member
     end
+
+    resources :notificaciones, only: [:index] do
+      post 'leer', on: :member
+    end
   end
 end

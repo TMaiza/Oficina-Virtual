@@ -16,10 +16,34 @@ class Api::BorradoresContratosController < ApplicationController
       return render json: { error: 'No autorizado' }, status: :forbidden
     end
 
-    if contrato.update(
+    texto_cambiado = contrato.contenido_texto != params[:contenido_texto]
+    old_content = contrato.contenido_texto
+
+    update_params = {
       contenido_texto: params[:contenido_texto],
       editor: current_user
-    )
+    }
+    update_params[:contenido_previo] = old_content if texto_cambiado
+
+    if contrato.update(update_params)
+      if texto_cambiado
+        contrato.update!(visado_abogado_comprador: false, visado_abogado_vendedor: false)
+        
+        hito_secuencial = contrato.tipo_contrato == 'Promesa' ? 7 : 15
+        hito = caso.hito_casos.joins(:hito_estandar).find_by(hito_estandars: { orden_secuencial: hito_secuencial })
+        if hito
+          # Eliminar el documento generado si se edita el borrador
+          caso.documentos.where(hito_caso_id: hito.id).destroy_all
+
+          if hito.completado
+            hito.update!(
+              completado: false,
+              fecha_completado: nil,
+              actualizador: current_user
+            )
+          end
+        end
+      end
       render json: contrato
     else
       render json: { errors: contrato.errors.full_messages }, status: :unprocessable_entity
@@ -40,15 +64,45 @@ class Api::BorradoresContratosController < ApplicationController
 
     if current_user.rol == 'Abogado Comprador'
       contrato.update!(visado_abogado_comprador: true)
+      unless contrato.visado_abogado_vendedor
+        abogado_destinatario = caso.abogado_vendedor
+        if abogado_destinatario
+          Notificacion.create!(
+            user: abogado_destinatario,
+            mensaje: "El Abogado Comprador ha visado el borrador de #{contrato.tipo_contrato} del caso #{caso.direccion_propiedad}. Es tu turno de revisarlo."
+          )
+        end
+      end
     else
       contrato.update!(visado_abogado_vendedor: true)
+      unless contrato.visado_abogado_comprador
+        abogado_destinatario = caso.abogado_comprador
+        if abogado_destinatario
+          Notificacion.create!(
+            user: abogado_destinatario,
+            mensaje: "El Abogado Vendedor ha visado el borrador de #{contrato.tipo_contrato} del caso #{caso.direccion_propiedad}. Es tu turno de revisarlo."
+          )
+        end
+      end
     end
 
-    # Lógica: Si ambos abogados visaron, completa el hito correspondiente
+    # Lógica: Si ambos abogados visaron, completa el hito correspondiente y genera el documento en la carpeta de títulos
     if contrato.visado_abogado_comprador && contrato.visado_abogado_vendedor
       hito_secuencial = contrato.tipo_contrato == 'Promesa' ? 7 : 15
       hito = caso.hito_casos.joins(:hito_estandar).find_by(hito_estandars: { orden_secuencial: hito_secuencial })
       if hito
+        # Auto-generar documento en la carpeta de títulos
+        nombre_doc = contrato.tipo_contrato == 'Promesa' ? 'Promesa de compraventa.pdf' : 'Escritura.pdf'
+        unless caso.documentos.exists?(hito_caso_id: hito.id)
+          Documento.create!(
+            caso_compraventa: caso,
+            hito_caso: hito,
+            subidor: current_user,
+            nombre_archivo: nombre_doc,
+            url_archivo: '#'
+          )
+        end
+        # Asegurar completado
         hito.update!(
           completado: true,
           fecha_completado: Time.current,

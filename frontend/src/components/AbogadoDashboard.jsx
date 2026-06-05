@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { hitoService, documentoService, contratoService } from '../services/api';
-import { FileText, CheckCircle, Clock, Send, Upload, Edit, Eye, ShieldAlert, Sparkles, Check, Save } from 'lucide-react';
+import { FileText, CheckCircle, Clock, Send, Upload, Edit, Eye, ShieldAlert, Sparkles, Check, Save, MessageSquare } from 'lucide-react';
 
 export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
   const [hitos, setHitos] = useState([]);
@@ -15,6 +15,7 @@ export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
   const [loading, setLoading] = useState(true);
   const [comentarioTexto, setComentarioTexto] = useState({});
   const [selectedHito, setSelectedHito] = useState(null);
+  const [diffMode, setDiffMode] = useState('none'); // 'none', 'saved', 'unsaved'
 
   const lastActiveCasoIdRef = React.useRef(null);
 
@@ -92,12 +93,14 @@ export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
     setSelectedContratoId(id);
     const contract = contratos.find(c => c.id === id);
     setEditorContenido(contract?.contenido_texto || '');
+    setDiffMode('none');
   };
 
   const handleGuardarContrato = async () => {
     try {
       await contratoService.guardarContrato(selectedContratoId, editorContenido);
       loadData();
+      setDiffMode('none');
       alert("Contrato guardado con éxito.");
     } catch (e) {
       alert("Error al guardar contrato");
@@ -121,6 +124,7 @@ export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
       const res = await contratoService.generarConIA(activeCaso.id, activeContrato.tipo_contrato);
       setEditorContenido(res.contenido_texto);
       loadData();
+      setDiffMode('none');
       alert(`Plantilla inteligente de ${activeContrato.tipo_contrato} generada.`);
     } catch (e) {
       alert("Error al generar plantilla");
@@ -145,6 +149,9 @@ export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
   }
 
   const activeContrato = contratos.find(c => c.id === selectedContratoId);
+  const hitoAsociado = activeContrato 
+    ? hitos.find(h => h.orden_secuencial === (activeContrato.tipo_contrato === 'Promesa' ? 7 : 15))
+    : null;
 
   // Group hitos by etapa
   const etapasAgrupadas = {};
@@ -167,6 +174,25 @@ export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
     etapasAgrupadas[h.num_etapa].hitos.push(h);
   });
 
+  const siguienteHito = hitos.find(h => !h.completado) || null;
+  const esResponsable = siguienteHito ? (
+    siguienteHito.rol_responsable === 'Abogados' ||
+    siguienteHito.rol_responsable === 'Todos' ||
+    (siguienteHito.rol_responsable || '').includes(user.rol)
+  ) : false;
+  
+  const haSubidoDoc = siguienteHito ? documentos.some(d => 
+    d.hito_caso_id === siguienteHito.id && 
+    ((d.subido_por && d.subido_por.id === user.id) || (d.subidor && d.subidor.id === user.id) || (d.subido_por && d.subido_por.rol === user.rol) || (d.subidor && d.subidor.rol === user.rol))
+  ) : false;
+
+  const esPendienteVisa = siguienteHito ? (
+    (siguienteHito.orden_secuencial === 7 && contratos.some(c => c.tipo_contrato === 'Promesa' && (user.rol === 'Abogado Comprador' ? !c.visado_abogado_comprador : !c.visado_abogado_vendedor))) ||
+    (siguienteHito.orden_secuencial === 15 && contratos.some(c => c.tipo_contrato === 'Escritura' && (user.rol === 'Abogado Comprador' ? !c.visado_abogado_comprador : !c.visado_abogado_vendedor)))
+  ) : false;
+
+  const esTurnoAbogado = (esResponsable && !haSubidoDoc) || esPendienteVisa;
+
   return (
     <div className="animate-fade-in">
       {/* Caso Header */}
@@ -187,6 +213,26 @@ export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
           </div>
         </div>
       </div>
+
+      {esTurnoAbogado && siguienteHito && (
+        <div style={{
+          backgroundColor: 'rgba(245, 158, 11, 0.15)',
+          border: '1px solid rgba(245, 158, 11, 0.3)',
+          color: '#fbbf24',
+          padding: '1rem',
+          borderRadius: '16px',
+          fontSize: '0.95rem',
+          fontWeight: '600',
+          marginBottom: '1.5rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.75rem',
+          boxShadow: 'var(--shadow-sm)'
+        }}>
+          <span>✨ ¡Es tu turno! Tienes pendiente completar el hito: <strong>{siguienteHito.orden_secuencial}. {siguienteHito.nombre_paso}</strong>{esPendienteVisa ? ' (Requiere visar borrador)' : ''}</span>
+        </div>
+      )}
 
       {/* Tabs Menu */}
       <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
@@ -462,59 +508,304 @@ export default function AbogadoDashboard({ user, activeCaso, refreshCaso }) {
           </div>
 
           {activeContrato && (
-            <div className="editor-workspace animate-fade-in">
-              <div className="editor-toolbar">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <FileText size={18} style={{ color: 'var(--gold)' }} />
-                  <span style={{ fontWeight: 600 }}>Borrador de {activeContrato.tipo_contrato}</span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    {activeContrato.visado_abogado_comprador ? '✅ Visado Abg. Comprador' : '⏳ Pendiente Abg. Comprador'} | 
-                    {activeContrato.visado_abogado_vendedor ? ' ✅ Visado Abg. Vendedor' : ' ⏳ Pendiente Abg. Vendedor'}
-                  </span>
+            <>
+              {/* Box de comentarios del hito correspondiente */}
+              {hitoAsociado && (
+                <div className="card" style={{ marginBottom: '1.5rem', padding: '1.25rem', borderLeft: '4px solid var(--gold)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                    <MessageSquare size={16} style={{ color: 'var(--gold)' }} />
+                    <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                      Discusión de Redacción (Hito #{hitoAsociado.orden_secuencial}: {hitoAsociado.nombre_paso})
+                    </span>
+                  </div>
+
+                  <div style={{ 
+                    display: 'flex', 
+                    flexDirection: 'column', 
+                    gap: '0.5rem', 
+                    maxHeight: '120px', 
+                    overflowY: 'auto', 
+                    marginBottom: '0.75rem', 
+                    paddingRight: '0.25rem' 
+                  }}>
+                    {hitoAsociado.comentarios && hitoAsociado.comentarios.length > 0 ? (
+                      hitoAsociado.comentarios.map((c, i) => (
+                        <div key={i} style={{ backgroundColor: 'var(--bg-tertiary)', padding: '0.5rem 0.75rem', borderRadius: '8px', fontSize: '0.8rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)', fontWeight: 600, marginBottom: '0.15rem' }}>
+                            <span>{c.autor}</span>
+                            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                              {new Date(c.created_at || c.fecha).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </span>
+                          </div>
+                          <p style={{ color: 'var(--text-primary)', fontSize: '0.8rem' }}>{c.texto}</p>
+                        </div>
+                      ))
+                    ) : (
+                      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '0.25rem 0' }}>
+                        Sin comentarios aún en este hito. Escribe un comentario para coordinar cambios de redacción.
+                      </p>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <input 
+                      type="text" 
+                      placeholder="Escribe un comentario..." 
+                      className="form-input"
+                      style={{ flexGrow: 1, padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+                      value={comentarioTexto[hitoAsociado.id] || ''}
+                      onChange={(e) => setComentarioTexto({ ...comentarioTexto, [hitoAsociado.id]: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddComentario(hitoAsociado.id)}
+                    />
+                    <button 
+                      onClick={() => handleAddComentario(hitoAsociado.id)}
+                      className="btn btn-primary" 
+                      style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', borderRadius: '8px' }}
+                    >
+                      <Send size={12} />
+                      <span>Comentar</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="editor-workspace animate-fade-in">
+                <div className="editor-toolbar">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <FileText size={18} style={{ color: 'var(--gold)' }} />
+                    <span style={{ fontWeight: 600 }}>Borrador de {activeContrato.tipo_contrato}</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      {activeContrato.visado_abogado_comprador ? '✅ Visado Abg. Comprador' : '⏳ Pendiente Abg. Comprador'} | 
+                      {activeContrato.visado_abogado_vendedor ? ' ✅ Visado Abg. Vendedor' : ' ⏳ Pendiente Abg. Vendedor'}
+                    </span>
+                  </div>
+
+                  {/* Selector de Modo de Visualización (Diffs) */}
+                  <div style={{ 
+                    display: 'flex', 
+                    backgroundColor: 'var(--bg-primary)', 
+                    padding: '2px', 
+                    borderRadius: '8px', 
+                    border: '1px solid var(--border-color)',
+                    gap: '2px'
+                  }}>
+                    <button
+                      onClick={() => setDiffMode('none')}
+                      style={{
+                        padding: '0.35rem 0.75rem',
+                        fontSize: '0.75rem',
+                        borderRadius: '6px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        backgroundColor: diffMode === 'none' ? 'var(--emerald)' : 'transparent',
+                        color: diffMode === 'none' ? 'white' : 'var(--text-secondary)',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      onClick={() => setDiffMode('unsaved')}
+                      style={{
+                        padding: '0.35rem 0.75rem',
+                        fontSize: '0.75rem',
+                        borderRadius: '6px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        backgroundColor: diffMode === 'unsaved' ? 'var(--emerald)' : 'transparent',
+                        color: diffMode === 'unsaved' ? 'white' : 'var(--text-secondary)',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      Cambios sin Guardar
+                    </button>
+                    <button
+                      onClick={() => setDiffMode('saved')}
+                      style={{
+                        padding: '0.35rem 0.75rem',
+                        fontSize: '0.75rem',
+                        borderRadius: '6px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        backgroundColor: diffMode === 'saved' ? 'var(--emerald)' : 'transparent',
+                        color: diffMode === 'saved' ? 'white' : 'var(--text-secondary)',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      Historial de Cambios
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button 
+                      onClick={handleGenerarConIA} 
+                      className="btn btn-accent" 
+                      style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', borderRadius: '8px' }}
+                    >
+                      <Sparkles size={14} />
+                      <span>Generar con IA (Mock)</span>
+                    </button>
+                    <button 
+                      onClick={handleGuardarContrato} 
+                      className="btn btn-secondary" 
+                      style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', borderRadius: '8px' }}
+                    >
+                      <Save size={14} />
+                      <span>Guardar Cambios</span>
+                    </button>
+                    <button 
+                      onClick={handleVisarContrato} 
+                      className="btn btn-primary" 
+                      style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', borderRadius: '8px' }}
+                      disabled={
+                        (user.rol === 'Abogado Comprador' && activeContrato.visado_abogado_comprador) ||
+                        (user.rol === 'Abogado Vendedor' && activeContrato.visado_abogado_vendedor)
+                      }
+                    >
+                      <Check size={14} />
+                      <span>Visar Contrato</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button 
-                    onClick={handleGenerarConIA} 
-                    className="btn btn-accent" 
-                    style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', borderRadius: '8px' }}
-                  >
-                    <Sparkles size={14} />
-                    <span>Generar con IA (Mock)</span>
-                  </button>
-                  <button 
-                    onClick={handleGuardarContrato} 
-                    className="btn btn-secondary" 
-                    style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', borderRadius: '8px' }}
-                  >
-                    <Save size={14} />
-                    <span>Guardar Cambios</span>
-                  </button>
-                  <button 
-                    onClick={handleVisarContrato} 
-                    className="btn btn-primary" 
-                    style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', borderRadius: '8px' }}
-                    disabled={
-                      (user.rol === 'Abogado Comprador' && activeContrato.visado_abogado_comprador) ||
-                      (user.rol === 'Abogado Vendedor' && activeContrato.visado_abogado_vendedor)
-                    }
-                  >
-                    <Check size={14} />
-                    <span>Visar Contrato</span>
-                  </button>
-                </div>
+                {diffMode === 'none' ? (
+                  <textarea 
+                    className="editor-body" 
+                    value={editorContenido}
+                    onChange={(e) => setEditorContenido(e.target.value)}
+                    placeholder="El editor se encuentra en blanco. Haz clic en 'Generar con IA (Mock)' para rellenarlo con la plantilla formal y luego edita a conveniencia."
+                  />
+                ) : diffMode === 'unsaved' ? (
+                  <div className="editor-body" style={{ whiteSpace: 'pre-wrap', overflowY: 'auto' }}>
+                    {diffWords(activeContrato.contenido_texto || '', editorContenido).map((part, index) => {
+                      if (part.type === 'added') {
+                        return (
+                          <span 
+                            key={index} 
+                            style={{ 
+                              backgroundColor: 'rgba(16, 185, 129, 0.25)', 
+                              color: '#34d399', 
+                              padding: '0 2px', 
+                              borderRadius: '2px',
+                              fontWeight: '600'
+                            }}
+                          >
+                            {part.value}
+                          </span>
+                        );
+                      }
+                      if (part.type === 'removed') {
+                        return (
+                          <span 
+                            key={index} 
+                            style={{ 
+                              backgroundColor: 'rgba(239, 68, 68, 0.25)', 
+                              color: '#f87171', 
+                              textDecoration: 'line-through', 
+                              padding: '0 2px', 
+                              borderRadius: '2px'
+                            }}
+                          >
+                            {part.value}
+                          </span>
+                        );
+                      }
+                      return <span key={index}>{part.value}</span>;
+                    })}
+                  </div>
+                ) : (
+                  <div className="editor-body" style={{ whiteSpace: 'pre-wrap', overflowY: 'auto' }}>
+                    {!activeContrato.contenido_previo ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)', fontStyle: 'italic', gap: '0.5rem' }}>
+                        <span>⏳ No hay versiones anteriores guardadas para este borrador de contrato aún.</span>
+                        <span style={{ fontSize: '0.8rem' }}>Los cambios se registrarán aquí en cuanto guardes modificaciones al documento.</span>
+                      </div>
+                    ) : (
+                      diffWords(activeContrato.contenido_previo, activeContrato.contenido_texto).map((part, index) => {
+                        if (part.type === 'added') {
+                          return (
+                            <span 
+                              key={index} 
+                              style={{ 
+                                backgroundColor: 'rgba(16, 185, 129, 0.25)', 
+                                color: '#34d399', 
+                                padding: '0 2px', 
+                                borderRadius: '2px',
+                                fontWeight: '600'
+                              }}
+                            >
+                              {part.value}
+                            </span>
+                          );
+                        }
+                        if (part.type === 'removed') {
+                          return (
+                            <span 
+                              key={index} 
+                              style={{ 
+                                backgroundColor: 'rgba(239, 68, 68, 0.25)', 
+                                color: '#f87171', 
+                                textDecoration: 'line-through', 
+                                padding: '0 2px', 
+                                borderRadius: '2px'
+                              }}
+                            >
+                              {part.value}
+                            </span>
+                          );
+                        }
+                        return <span key={index}>{part.value}</span>;
+                      })
+                    )}
+                  </div>
+                )}
               </div>
-
-              <textarea 
-                className="editor-body" 
-                value={editorContenido}
-                onChange={(e) => setEditorContenido(e.target.value)}
-                placeholder="El editor se encuentra en blanco. Haz clic en 'Generar con IA (Mock)' para rellenarlo con la plantilla formal y luego edita a conveniencia."
-              />
-            </div>
+            </>
           )}
         </div>
       )}
     </div>
   );
+}
+
+// LCS Word-by-Word Diff Algorithm Helper
+function diffWords(oldStr, newStr) {
+  const cleanOld = oldStr || '';
+  const cleanNew = newStr || '';
+
+  const oldWords = cleanOld.split(/(\s+)/);
+  const newWords = cleanNew.split(/(\s+)/);
+
+  const dp = Array(oldWords.length + 1).fill().map(() => Array(newWords.length + 1).fill(0));
+  for (let i = 1; i <= oldWords.length; i++) {
+    for (let j = 1; j <= newWords.length; j++) {
+      if (oldWords[i-1] === newWords[j-1]) {
+        dp[i][j] = dp[i-1][j-1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i-1][j], dp[i][j-1]);
+      }
+    }
+  }
+
+  let i = oldWords.length;
+  let j = newWords.length;
+  const result = [];
+
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && oldWords[i-1] === newWords[j-1]) {
+      result.unshift({ type: 'common', value: oldWords[i-1] });
+      i--;
+      j--;
+    } else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) {
+      result.unshift({ type: 'added', value: newWords[j-1] });
+      j--;
+    } else {
+      result.unshift({ type: 'removed', value: oldWords[i-1] });
+      i--;
+    }
+  }
+  return result;
 }

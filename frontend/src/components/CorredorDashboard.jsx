@@ -145,6 +145,17 @@ export default function CorredorDashboard({ user, casos, activeCaso, onCasoCreat
     etapasAgrupadas[h.num_etapa].hitos.push(h);
   });
 
+  const siguienteHito = hitos.find(h => !h.completado) || null;
+  const esResponsable = siguienteHito ? (
+    siguienteHito.rol_responsable === 'Todos' || 
+    (siguienteHito.rol_responsable || '').includes(user.rol)
+  ) : false;
+  const haSubidoDoc = siguienteHito ? documentos.some(d => 
+    d.hito_caso_id === siguienteHito.id && 
+    ((d.subido_por && d.subido_por.id === user.id) || (d.subidor && d.subidor.id === user.id) || (d.subido_por && d.subido_por.rol === user.rol) || (d.subidor && d.subidor.rol === user.rol))
+  ) : false;
+  const esTurnoCorredor = esResponsable && !haSubidoDoc;
+
   return (
     <div className="animate-fade-in">
       {/* Top action bar */}
@@ -176,6 +187,26 @@ export default function CorredorDashboard({ user, casos, activeCaso, onCasoCreat
                 <span className="badge badge-success" style={{ padding: '0.4rem 0.8rem' }}>{activeCaso.estado_actual}</span>
               </div>
             </div>
+
+            {esTurnoCorredor && siguienteHito && (
+              <div style={{
+                backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                border: '1px solid rgba(245, 158, 11, 0.3)',
+                color: '#fbbf24',
+                padding: '1rem',
+                borderRadius: '16px',
+                fontSize: '0.95rem',
+                fontWeight: '600',
+                marginBottom: '1.5rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.75rem',
+                boxShadow: 'var(--shadow-sm)'
+              }}>
+                <span>✨ ¡Es tu turno! Tienes pendiente completar el hito: <strong>{siguienteHito.orden_secuencial}. {siguienteHito.nombre_paso}</strong></span>
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {Object.keys(etapasAgrupadas).map(numEtapa => (

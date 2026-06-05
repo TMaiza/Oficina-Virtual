@@ -177,6 +177,12 @@ Las partes acuerdan celebrar una promesa de compraventa sobre la propiedad ubica
 PRIMERA: Precio de compraventa asciende a la suma de 8.000 Unidades de Fomento (UF)...
 SEGUNDA: La escritura definitiva de compraventa se otorgará a más tardar el 30 de Julio de 2026.
 TERCERA: En caso de incumplimiento de la firma, la parte infractora deberá pagar a la otra una multa equivalente al 10% del precio total de venta.`,
+    contenido_previo: `CONTRATO DE PROMESA DE COMPRAVENTA
+En Santiago de Chile, a [FECHA_HOY], comparecen: por una parte como prometiente vendedor Don/Doña Sandra Peña (Vendedor), RUT 33.333.333-3, domiciliado para estos efectos en Av. Vitacura 4500, depto 602, comuna de Vitacura; y por otra parte como prometiente comprador Don/Doña Diego Silva (Comprador), RUT 22.222.222-2, ambos mayores de edad.
+Las partes acuerdan celebrar una promesa de compraventa sobre la propiedad ubicada en Av. Vitacura 4500, depto 602, Vitacura, bajo las siguientes condiciones:
+PRIMERA: Precio de compraventa asciende a la suma de 7.500 Unidades de Fomento (UF)...
+SEGUNDA: La escritura definitiva de compraventa se otorgará a más tardar el 30 de Julio de 2026.
+TERCERA: En caso de incumplimiento de la firma, la parte infractora deberá pagar a la otra una multa equivalente al 5% del precio total de venta.`,
     visado_abogado_comprador: true,
     visado_abogado_vendedor: true,
     ultima_modificacion_por: 4
@@ -186,11 +192,14 @@ TERCERA: En caso de incumplimiento de la firma, la parte infractora deberá paga
     caso_id: 101,
     tipo_contrato: 'Escritura',
     contenido_texto: '',
+    contenido_previo: null,
     visado_abogado_comprador: false,
     visado_abogado_vendedor: false,
     ultima_modificacion_por: null
   }
 ];
+
+let mockNotificaciones = [];
 
 // Helper to update case stats dynamically in mock
 const recalculateMockCase = (casoId) => {
@@ -329,8 +338,8 @@ export const casoService = {
       
       // Create blank draft contracts for new case
       mockBorradorContrato.push(
-        { id: mockBorradorContrato.length + 1, caso_id: newId, tipo_contrato: 'Promesa', contenido_texto: '', visado_abogado_comprador: false, visado_abogado_vendedor: false, ultima_modificacion_por: null },
-        { id: mockBorradorContrato.length + 2, caso_id: newId, tipo_contrato: 'Escritura', contenido_texto: '', visado_abogado_comprador: false, visado_abogado_vendedor: false, ultima_modificacion_por: null }
+        { id: mockBorradorContrato.length + 1, caso_id: newId, tipo_contrato: 'Promesa', contenido_texto: '', contenido_previo: null, visado_abogado_comprador: false, visado_abogado_vendedor: false, ultima_modificacion_por: null },
+        { id: mockBorradorContrato.length + 2, caso_id: newId, tipo_contrato: 'Escritura', contenido_texto: '', contenido_previo: null, visado_abogado_comprador: false, visado_abogado_vendedor: false, ultima_modificacion_por: null }
       );
       
       return newCaso;
@@ -507,7 +516,29 @@ export const contratoService = {
       const user = authService.getCurrentUser();
       const contrato = mockBorradorContrato.find(c => c.id === Number(contratoId));
       if (contrato) {
-        contrato.contenido_texto = contenido;
+        const textoCambiado = contrato.contenido_texto !== contenido;
+        
+        if (textoCambiado) {
+          contrato.contenido_previo = contrato.contenido_texto;
+          contrato.contenido_texto = contenido;
+          contrato.visado_abogado_comprador = false;
+          contrato.visado_abogado_vendedor = false;
+          
+          const hitoPaso = contrato.tipo_contrato === 'Promesa' ? 7 : 15;
+          const hito = mockHitosCaso.find(h => h.caso_id === contrato.caso_id && h.orden_secuencial === hitoPaso);
+          if (hito) {
+            // Eliminar documento mock generado
+            mockDocumentos = mockDocumentos.filter(d => !(d.caso_id === contrato.caso_id && d.hito_caso_id === hito.id));
+
+            if (hito.completado) {
+              hito.completado = false;
+              hito.fecha_completado = null;
+            }
+          }
+          recalculateMockCase(contrato.caso_id);
+        } else {
+          contrato.contenido_texto = contenido;
+        }
         contrato.ultima_modificacion_por = user ? user.id : 4;
       }
       return contrato;
@@ -521,11 +552,30 @@ export const contratoService = {
       if (e.response) throw e;
       console.warn("API visarContrato failed, falling back to mock", e);
       const contrato = mockBorradorContrato.find(c => c.id === Number(contratoId));
+      const caso = mockCasos.find(c => c.id === contrato?.caso_id);
       if (contrato) {
         if (esComprador) {
           contrato.visado_abogado_comprador = true;
+          if (!contrato.visado_abogado_vendedor) {
+            mockNotificaciones.push({
+              id: Math.random(),
+              user_id: 5,
+              mensaje: `El Abogado Comprador ha visado el borrador de ${contrato.tipo_contrato} del caso ${caso ? caso.direccion_propiedad : 'Vitacura'}. Es tu turno de revisarlo.`,
+              leida: false,
+              created_at: new Date().toISOString()
+            });
+          }
         } else {
           contrato.visado_abogado_vendedor = true;
+          if (!contrato.visado_abogado_comprador) {
+            mockNotificaciones.push({
+              id: Math.random(),
+              user_id: 4,
+              mensaje: `El Abogado Vendedor ha visado el borrador de ${contrato.tipo_contrato} del caso ${caso ? caso.direccion_propiedad : 'Vitacura'}. Es tu turno de revisarlo.`,
+              leida: false,
+              created_at: new Date().toISOString()
+            });
+          }
         }
         
         // If both visas are true, complete the corresponding hito (7 for Promesa, 15 for Escritura)
@@ -578,6 +628,35 @@ El precio de la compraventa es la suma equivalente en pesos chilenos a 8.000 Uni
         contrato.visado_abogado_vendedor = false;
       }
       return contrato;
+    }
+  }
+};
+
+export const notificacionService = {
+  getNotificaciones: async () => {
+    try {
+      const res = await api.get('/notificaciones');
+      return res.data;
+    } catch (e) {
+      if (e.response) throw e;
+      console.warn("API getNotificaciones failed, falling back to mock", e);
+      const user = authService.getCurrentUser();
+      if (!user) return [];
+      return mockNotificaciones.filter(n => n.user_id === user.id && !n.leida);
+    }
+  },
+  leerNotificacion: async (id) => {
+    try {
+      const res = await api.post(`/notificaciones/${id}/leer`);
+      return res.data;
+    } catch (e) {
+      if (e.response) throw e;
+      console.warn("API leerNotificacion failed, falling back to mock", e);
+      const notif = mockNotificaciones.find(n => n.id === Number(id) || n.id === id);
+      if (notif) {
+        notif.leida = true;
+      }
+      return { success: true };
     }
   }
 };
